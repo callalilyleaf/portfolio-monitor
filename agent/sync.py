@@ -114,7 +114,7 @@ async def mcp_read(session, tool, repo, **args):
             )
         elif hasattr(item, "text"):
             pieces.append(item.text)
-    return "\n".join(pieces)
+    return "\n".join(pieces) or json.dumps(result.structuredContent)
 
 
 def flag(r, reason, draft=None):
@@ -227,7 +227,7 @@ async def draft(session, r, old, override, model, dt):
         changes.append(
             [
                 c["sha"],
-                (await mcp_read(session, "get_commit", name, sha=c["sha"]))[:4200],
+                (await mcp_read(session, "get_commit", name, sha=c["sha"], detail="full_patch"))[:4200],
             ]
         )
     evidence = json.dumps(

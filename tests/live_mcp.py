@@ -35,7 +35,9 @@ async def check():
                 "path": "README.md",
             },
         )
-        assert not response.isError and response.content, "GitHub file lookup failed"
+        if response.isError:
+            raise RuntimeError(str(response.content)[:1400])
+        assert response.content or response.structuredContent, "Empty MCP response"
         print("GitHub MCP read the monitor README.")
 
 
