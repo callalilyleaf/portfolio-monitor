@@ -23,4 +23,5 @@ jobs:
           LANGFUSE_TRACING_ENABLED: 'false'
       - run: python tests/live_mcp.py
         env:
+          PYTHONPATH: agent
           MCP_TOKEN: ${{ github.token }}

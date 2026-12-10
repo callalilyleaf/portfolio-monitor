@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+from sync import mcp_read, github
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -27,18 +28,17 @@ async def check():
     )
     async with stdio_client(server) as streams, ClientSession(*streams) as session:
         await session.initialize()
-        response = await session.call_tool(
-            "get_file_contents",
-            {
-                "owner": "callalilyleaf",
-                "repo": "portfolio-monitor",
-                "path": "README.md",
-            },
-        )
-        if response.isError:
-            raise RuntimeError(str(response.content)[:1400])
-        assert response.content or response.structuredContent, "Empty MCP response"
-        print("GitHub MCP read the monitor README.")
+        for repo in ["WDD131", "portfolio-monitor"]:
+            head = github("repos/callalilyleaf/" + repo + "/commits/main")["sha"]
+            contents = await mcp_read(
+                session, "get_file_contents", repo, path="README.md", sha=head
+            )
+            assert len(contents.strip()) > 10, "Missing README"
+            commit = await mcp_read(
+                session, "get_commit", repo, sha=head, detail="full_patch"
+            )
+            assert head in commit, "Commit evidence missing"
+            print("Verified README and change evidence for " + repo)
 
 
 asyncio.run(check())

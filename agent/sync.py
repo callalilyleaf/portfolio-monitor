@@ -15,7 +15,7 @@ from contextlib import ExitStack
 from langfuse import observe
 from langfuse.langchain import CallbackHandler
 from urllib.error import HTTPError
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 from jsonschema import validate
@@ -103,14 +103,36 @@ def repos():
 async def mcp_read(session, tool, repo, **args):
     result = await session.call_tool(tool, {"owner": OWNER, "repo": repo, **args})
     if result.isError:
+        # MCP v2.3.0 rejects valid SHA-256 blob IDs during file inspection.
+        message = " ".join(getattr(item, "text", "") for item in result.content)
+        if (
+            tool == "get_file_contents"
+            and len(args.get("sha", "")) == 64
+            and "malformed Git blob SHA" in message
+        ):
+            file = github(
+                "repos/"
+                + OWNER
+                + "/"
+                + repo
+                + "/contents/"
+                + quote(args["path"])
+                + "?"
+                + urlencode({"ref": args["sha"]})
+            )
+            if file.get("type") == "file" and file.get("encoding") == "base64":
+                return base64.b64decode(file["content"], validate=False).decode(
+                    errors="replace"
+                )
         raise RuntimeError("GitHub evidence unavailable")
     pieces = []
     for item in result.content:
         resource = getattr(item, "resource", None)
         if resource:
             pieces.append(
-                getattr(resource, "text", "")
-                or base64.b64decode(resource.blob).decode(errors="replace")
+                resource.text
+                if hasattr(resource, "text")
+                else base64.b64decode(resource.blob).decode(errors="replace")
             )
         elif hasattr(item, "text"):
             pieces.append(item.text)
@@ -227,7 +249,11 @@ async def draft(session, r, old, override, model, dt):
         changes.append(
             [
                 c["sha"],
-                (await mcp_read(session, "get_commit", name, sha=c["sha"], detail="full_patch"))[:4200],
+                (
+                    await mcp_read(
+                        session, "get_commit", name, sha=c["sha"], detail="full_patch"
+                    )
+                )[:4200],
             ]
         )
     evidence = json.dumps(
