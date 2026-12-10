@@ -78,7 +78,7 @@
           },
           "revision": {
             "type": "string",
-            "pattern": "^[a-f0-9]{40}$"
+            "pattern": "^[a-f0-9]{40}([a-f0-9]{24})?$"
           },
           "configuration": {
             "type": "string",

@@ -18,7 +18,7 @@ jobs:
       MONITOR_URL: ${{ vars.MONITOR_URL }}
       AGENT_SECRET: ${{ secrets.AGENT_SECRET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5
