@@ -1,0 +1,26 @@
+name: Verify monitor
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci && npm run build && npm test
+      - run: node tests/browser.mjs
+      - run: pip install -r agent/requirements.txt
+      - run: python -m unittest discover -s tests
+        env:
+          PYTHONPATH: agent
+          LANGFUSE_TRACING_ENABLED: 'false'
+      - run: python tests/live_mcp.py
+        env:
+          MCP_TOKEN: ${{ github.token }}
