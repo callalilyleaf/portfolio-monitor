@@ -1,0 +1,143 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "snapshotId",
+    "publishedAt",
+    "projects"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "snapshotId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6000
+    },
+    "publishedAt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6000
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "url",
+          "description",
+          "tags",
+          "latest",
+          "date",
+          "revision",
+          "configuration",
+          "evidence",
+          "industry"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 6000
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://github\\.com/callalilyleaf/[^/]+$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 6000
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 6000
+            }
+          },
+          "latest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 6000
+          },
+          "date": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 6000
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{40}$"
+          },
+          "configuration": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 6000
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^https://"
+            }
+          },
+          "industry": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "technology",
+                "company",
+                "use",
+                "url",
+                "verified"
+              ],
+              "properties": {
+                "technology": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 6000
+                },
+                "company": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 6000
+                },
+                "use": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 6000
+                },
+                "url": {
+                  "type": "string",
+                  "pattern": "^https://"
+                },
+                "verified": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 6000
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "monitorUrl": {
+      "type": "string",
+      "pattern": "^https://"
+    }
+  }
+}

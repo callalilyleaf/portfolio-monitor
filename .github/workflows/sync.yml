@@ -1,0 +1,48 @@
+name: Portfolio sync
+run-name: Portfolio sync ${{ inputs.run }}
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Monitor run ID
+        required: true
+permissions:
+  contents: read
+concurrency: portfolio-publication
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUN_ID: ${{ inputs.run }}
+      MONITOR_URL: ${{ vars.MONITOR_URL }}
+      AGENT_SECRET: ${{ secrets.AGENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r agent/requirements.txt
+      - run: python agent/sync.py
+        env:
+          MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL }}
+      - id: publisher
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: callalilyleaf
+          repositories: WDD131
+          permission-contents: write
+      - run: python agent/publish.py
+        env:
+          PUBLISH_TOKEN: ${{ steps.publisher.outputs.token }}
+      - if: failure()
+        run: python -c "import sys;sys.path.insert(0,'agent');from sync import internal;internal('end',{'status':'failed'})"
+

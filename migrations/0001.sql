@@ -1,0 +1,5 @@
+CREATE TABLE runs(id TEXT PRIMARY KEY, status TEXT NOT NULL, step TEXT NOT NULL, beat INTEGER NOT NULL, started INTEGER NOT NULL, job TEXT, trace TEXT);
+CREATE UNIQUE INDEX single_active ON runs((1)) WHERE status IN ('queued','running','verifying');
+CREATE TABLE events(id TEXT PRIMARY KEY, run TEXT NOT NULL, step TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE TABLE records(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+CREATE TABLE flags(id TEXT PRIMARY KEY, repo TEXT NOT NULL, reason TEXT NOT NULL, resolved INTEGER DEFAULT 0);

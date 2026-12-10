@@ -1,0 +1,16 @@
+[
+  {
+    "technology": "Python",
+    "company": "Dropbox",
+    "use": "Dropbox uses mypy to catch type errors across millions of lines of Python.",
+    "url": "https://dropbox.tech/application/our-journey-to-type-checking-4-million-lines-of-python",
+    "verified": "2026-12-09"
+  },
+  {
+    "technology": "Java",
+    "company": "Netflix",
+    "use": "Netflix runs its fleet of microservices primarily on Java.",
+    "url": "https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d",
+    "verified": "2026-12-09"
+  }
+]
