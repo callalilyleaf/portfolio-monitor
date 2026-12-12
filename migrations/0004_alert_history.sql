@@ -7,7 +7,8 @@ ALTER TABLE flags ADD COLUMN recovered INTEGER NOT NULL DEFAULT 0;
 
 UPDATE flags
 SET kind = CASE
-  WHEN draft IS NOT NULL OR lower(reason) LIKE 'low:%'
+  WHEN (draft IS NOT NULL AND draft NOT IN ('null', ''))
+    OR lower(reason) LIKE 'low:%'
     OR lower(reason) LIKE 'moderate:%' OR lower(reason) LIKE 'high:%'
     OR lower(reason) LIKE 'none:%'
   THEN 'content'
