@@ -35,6 +35,7 @@ function App() {
   const [data, set] = useState<View | null>(null),
     [message, notice] = useState(""),
     [busy, lock] = useState(false),
+    [starting, setStarting] = useState(false),
     [edit, editing] = useState<Project | null>(null);
   async function refresh() {
     const r = await fetch("/api/overview");
@@ -43,6 +44,7 @@ function App() {
   }
   const active =
     data?.run && ["running", "queued", "verifying"].includes(data.run.status);
+  const updating = starting || !!active;
   useEffect(() => {
     const tick = () => {
       if (!document.hidden) refresh().catch((e) => notice(e.message));
@@ -57,6 +59,10 @@ function App() {
   }, [!!active]);
   async function action(path: string, body: unknown = {}) {
     lock(true);
+    if (path === "run") {
+      setStarting(true);
+      notice("");
+    }
     try {
       const r = await fetch("/api/" + path, {
         method: "POST",
@@ -70,12 +76,16 @@ function App() {
         );
       await refresh();
       editing(null);
+      if (path === "run") setStarting(false);
       notice(
         path === "edit"
           ? "Saved. Run an update to review and publish."
-          : "Request completed.",
+          : path === "resolve"
+            ? "Flag acknowledged."
+            : "",
       );
     } catch (e) {
+      if (path === "run") setStarting(false);
       notice(String(e));
     } finally {
       lock(false);
@@ -109,7 +119,7 @@ function App() {
               disabled={busy || !!active}
               onClick={() => action("run", { id: crypto.randomUUID() })}
             >
-              {active
+              {updating
                 ? "Update in progress"
                 : data.run?.status === "failed"
                   ? "Retry update"
@@ -117,7 +127,24 @@ function App() {
             </button>
           )}
         </section>
-        <p role="status">{message}</p>
+        <p
+          className="run-status"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {updating ? (
+            <>
+              <span className="spinner" aria-hidden="true" />
+              <span>
+                {active ? data?.run?.step : "Starting update"} · This usually
+                takes about a minute.
+              </span>
+            </>
+          ) : (
+            message
+          )}
+        </p>
         {data?.owner && !!data.flags?.length && (
           <section className="flags">
             <h2>Needs attention</h2>

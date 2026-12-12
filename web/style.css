@@ -85,6 +85,31 @@ button {
 button:disabled {
   opacity: 0.55;
 }
+.run-status {
+  min-height: 1.6em;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.spinner {
+  width: 1em;
+  height: 1em;
+  flex: 0 0 auto;
+  border: 2px solid #cad5cc;
+  border-top-color: #164e45;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
 summary {
   cursor: pointer;
   padding: 10px 0;
