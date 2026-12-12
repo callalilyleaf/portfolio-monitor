@@ -26,6 +26,11 @@ header,
 header {
   border-bottom: 1px solid #cad5cc;
 }
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 header span,
 small {
   color: #53665f;
@@ -73,7 +78,8 @@ article,
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 24px;
 }
-button {
+button,
+.button-link {
   background: #164e45;
   color: white;
   border: 0;
@@ -81,6 +87,10 @@ button {
   padding: 10px 15px;
   font: inherit;
   cursor: pointer;
+}
+.button-link {
+  display: inline-block;
+  text-decoration: none;
 }
 button:disabled {
   opacity: 0.55;

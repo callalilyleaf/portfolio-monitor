@@ -31,7 +31,7 @@ try {
   let owner = false;
   await page.route("https://monitor.test/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path === "/api/overview")
+    if (path === "/api/overview") {
       return route.fulfill({
         json: {
           owner,
@@ -45,6 +45,7 @@ try {
           flags: [],
         },
       });
+    }
     const file = resolve("dist", "." + (path === "/" ? "/index.html" : path));
     return route.fulfill({
       body: await readFile(file),
@@ -86,6 +87,7 @@ try {
     await page.getByRole("button", { name: "Update now" }).count(),
     0,
   );
+  assert.equal(await page.getByRole("link", { name: "Langfuse Trace" }).count(), 0);
   assert.equal(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -94,6 +96,13 @@ try {
   );
   owner = true;
   await page.reload();
+  const traceLink = page.getByRole("link", { name: "Langfuse Trace" });
+  await traceLink.waitFor();
+  assert.equal(
+    await traceLink.getAttribute("href"),
+    "https://us.cloud.langfuse.com/project/cmxkp5w2902ahad0kkajdvf0y/traces",
+  );
+  assert.equal(await page.getByRole("button", { name: "Sign out" }).count(), 1);
   await page.getByRole("button", { name: "Edit text" }).click();
   await page.getByLabel("Problem solved").fill("Edited description");
   await page.getByRole("button", { name: "Cancel" }).click();

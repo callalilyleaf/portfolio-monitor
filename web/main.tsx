@@ -145,11 +145,23 @@ function App() {
         <strong>
           Ivan Cheng <span>/ Project observatory</span>
         </strong>
-        {data?.owner ? (
-          <button onClick={() => action("logout")}>Sign out</button>
-        ) : (
-          <a href="/api/login">Developer login</a>
-        )}
+        <div className="header-actions">
+          {data?.owner && (
+            <a
+              className="button-link"
+              href="https://us.cloud.langfuse.com/project/cmxkp5w2902ahad0kkajdvf0y/traces"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Langfuse Trace
+            </a>
+          )}
+          {data?.owner ? (
+            <button onClick={() => action("logout")}>Sign out</button>
+          ) : (
+            <a href="/api/login">Developer login</a>
+          )}
+        </div>
       </header>
       <main>
         <section className="heading">
