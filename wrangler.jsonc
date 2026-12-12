@@ -13,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "portfolio-monitor",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "7a45d7fc-fd7d-41cb-8569-b2af64235e1d"
     }
   ],
   "triggers": {
