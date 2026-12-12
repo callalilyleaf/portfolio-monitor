@@ -117,8 +117,10 @@
                 },
                 "companyId": { "type": "string" },
                 "rank": { "type": "integer", "minimum": 1, "maximum": 25 },
-                "iconText": { "type": "string", "maxLength": 4 },
-                "iconColor": { "type": "string", "pattern": "^[a-fA-F0-9]{6}$" },
+                "companyIcon": {
+                  "type": "string",
+                  "pattern": "^/company-icons/[a-z-]+\\.(png|svg)$"
+                },
                 "use": {
                   "type": "string",
                   "minLength": 1,

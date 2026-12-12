@@ -121,27 +121,34 @@ summary {
   border-radius: 6px;
   background: #e4f0e8;
 }
-.company-example {
+.industry-companies {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid #e3e8e2;
+}
+.industry-companies > div {
+  display: flex;
+  align-items: center;
   gap: 10px;
-  margin: 12px 0;
 }
-.company-example p {
-  margin: 0;
-}
-.company-icon {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  display: inline-grid;
+.company-logo {
+  width: 36px;
+  height: 36px;
+  display: grid;
   place-items: center;
-  border-radius: 8px;
-  background: #164e45;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  overflow: hidden;
+  border: 1px solid #dfe5e0;
+  border-radius: 9px;
+  background: #fff;
+}
+.company-logo img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
 }
 .flags {
   background: #fff4db;

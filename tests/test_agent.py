@@ -78,10 +78,25 @@ class SyncPolicy(unittest.IsolatedAsyncioTestCase):
             {(item["technology"], item["company"]) for item in examples},
             {("TypeScript", "Dropbox"), ("React", "Meta")},
         )
-        self.assertTrue(all(item["iconText"] and item["iconColor"] for item in examples))
+        self.assertTrue(all(item["companyIcon"].startswith("/company-icons/") for item in examples))
 
     def test_unknown_technology_has_no_company_claim(self):
         self.assertEqual(sync.industry_examples(["Unknown Framework"]), [])
+
+    def test_normalize_nested_json_summary_shapes(self):
+        summary = {
+            "description": "Solves a problem.",
+            "technologies": ["Python"],
+            "latest": "Adds a feature.",
+        }
+        self.assertEqual(
+            sync.normalize_summary(json.dumps(summary), "Python", True),
+            sync.normalize_summary([summary], "Python", True),
+        )
+
+    def test_normalize_reports_summary_root_type_without_response_text(self):
+        with self.assertRaisesRegex(sync.SummaryFormatError, "received list"):
+            sync.normalize_summary(["not a summary"], "Python", True)
 
     async def test_mcp_commit_validation_uses_read_only_rest_fallback(self):
         error = PydanticValidationError.from_exception_data(

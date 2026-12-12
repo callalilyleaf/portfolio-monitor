@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
+import companyReference from "../knowledge/companies.json";
 import "./style.css";
 type Project = {
   id: string;
@@ -14,8 +15,7 @@ type Project = {
     company: string;
     companyId?: string;
     rank?: number;
-    iconText?: string;
-    iconColor?: string;
+    companyIcon?: string;
     technology: string;
     use: string;
     url: string;
@@ -52,6 +52,31 @@ type View = {
 };
 const date = (time: string | number) =>
   new Date(typeof time === "number" ? time * 1000 : time).toLocaleString();
+const companyIconById: Record<string, string> = {};
+for (const company of [
+  ...companyReference.companies,
+  ...companyReference.additionalExampleCompanies,
+]) {
+  if (company.iconPath) companyIconById[company.id] = company.iconPath;
+}
+function industryLogos(project: Project) {
+  const logos = new Map<
+    string,
+    { company: string; icon: string; source: string }
+  >();
+  for (const example of project.industry) {
+    const icon =
+      example.companyIcon ||
+      (example.companyId ? companyIconById[example.companyId] : undefined);
+    if (icon && example.companyId && !logos.has(example.companyId))
+      logos.set(example.companyId, {
+        company: example.company,
+        icon,
+        source: example.url,
+      });
+  }
+  return [...logos.values()];
+}
 function App() {
   const [data, set] = useState<View | null>(null),
     [message, notice] = useState(""),
@@ -214,6 +239,10 @@ function App() {
             ) : (
               data.published.projects.map((p) => (
                 <article key={p.id}>
+                  {(() => {
+                    const companyLogos = industryLogos(p);
+                    return (
+                      <>
                   <h3>
                     <a href={p.url}>{p.title} ↗</a>
                   </h3>
@@ -236,30 +265,42 @@ function App() {
                       </p>
                     ))}
                     {p.industry.map((i) => (
-                      <div className="company-example" key={i.url}>
-                        <span
-                          className="company-icon"
-                          aria-hidden="true"
-                          style={
-                            i.iconColor
-                              ? { backgroundColor: `#${i.iconColor}` }
-                              : undefined
-                          }
-                        >
-                          {i.iconText || i.company.slice(0, 1).toUpperCase()}
-                        </span>
-                        <p>
-                          <a href={i.url}>{i.company}</a>
-                          {i.rank && <small> · US tech rank {i.rank}</small>}
-                          <br />
-                          {i.technology}: {i.use}
-                        </p>
-                      </div>
+                      <p key={i.url}>
+                        <a href={i.url}>{i.company}</a>
+                        {i.rank && <small> · US tech rank {i.rank}</small>} · {i.use}
+                      </p>
                     ))}
                   </details>
                   {data.owner && (
                     <button onClick={() => editing({ ...p })}>Edit text</button>
                   )}
+                        {!!companyLogos.length && (
+                          <div
+                            className="industry-companies"
+                            aria-label="Companies using these skills"
+                          >
+                            <small>Industry examples</small>
+                            <div>
+                              {companyLogos.map((company) => (
+                                <a
+                                  className="company-logo"
+                                  href={company.source}
+                                  key={company.company}
+                                  aria-label={`${company.company} technology example`}
+                                  title={company.company}
+                                >
+                                  <img
+                                    src={company.icon}
+                                    alt={company.company}
+                                  />
+                                </a>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </article>
               ))
             )}

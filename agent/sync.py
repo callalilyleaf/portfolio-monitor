@@ -210,8 +210,18 @@ class SummaryFormatError(Exception):
 
 def normalize_summary(out, language, has_changes):
     """Keep model output within the portfolio contract before building a project."""
+    if isinstance(out, str):
+        try:
+            out = json.loads(out)
+        except json.JSONDecodeError:
+            pass
+    if isinstance(out, list) and len(out) == 1 and isinstance(out[0], dict):
+        out = out[0]
     if not isinstance(out, dict):
-        raise SummaryFormatError("Gemini summary must be a JSON object")
+        kind = "text" if isinstance(out, str) else type(out).__name__
+        raise SummaryFormatError(
+            "Gemini summary must be a JSON object; received " + kind
+        )
 
     description = out.get("description")
     if not isinstance(description, str) or not description.strip():
@@ -446,12 +456,12 @@ def industry_examples(technologies):
             "technology": item["technology"],
             "company": company["name"],
             "companyId": company["id"],
-            "iconText": company["iconText"],
-            "iconColor": company["iconColor"],
             "use": item["use"],
             "url": item["url"],
             "verified": item["verified"],
         }
+        if company.get("iconPath"):
+            example["companyIcon"] = company["iconPath"]
         if "rank" in company:
             example["rank"] = company["rank"]
         examples.append(example)

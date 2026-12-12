@@ -22,9 +22,6 @@ try {
       {
         company: "Dropbox",
         companyId: "dropbox",
-        rank: 12,
-        iconText: "D",
-        iconColor: "0061FF",
         technology: "Python",
         use: "Supports a real product feature.",
         url: "https://example.com/source",
@@ -55,12 +52,23 @@ try {
         ".html": "text/html",
         ".js": "text/javascript",
         ".css": "text/css",
+        ".png": "image/png",
+        ".svg": "image/svg+xml",
       }[extname(file)],
     });
   });
   await page.goto("https://monitor.test");
   await page.getByText("Finds papers.").waitFor();
-  assert.equal(await page.locator(".company-icon").textContent(), "D");
+  const companyLogo = page.locator(".company-logo img");
+  await companyLogo.waitFor();
+  assert.equal(await companyLogo.getAttribute("alt"), "Dropbox");
+  const imageState = await companyLogo.evaluate((img) => ({
+    source: img.getAttribute("src"),
+    complete: img instanceof HTMLImageElement && img.complete,
+    naturalWidth: img instanceof HTMLImageElement ? img.naturalWidth : 0,
+  }));
+  assert.ok(imageState.complete && imageState.naturalWidth > 0, JSON.stringify(imageState));
+  assert.equal(await page.locator(".company-icon").count(), 0);
   assert.equal(await page.locator("aside li:visible").count(), 5);
   await page.getByText("Step 6").waitFor();
   assert.equal(await page.getByText("Step 1").isVisible(), false);
