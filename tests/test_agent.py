@@ -3,6 +3,7 @@ import os
 import unittest
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, patch
+from pydantic_core import ValidationError as PydanticValidationError
 import sync
 
 
@@ -70,3 +71,59 @@ class SyncPolicy(unittest.IsolatedAsyncioTestCase):
 
     def test_calendar_month_boundary(self):
         self.assertEqual(sync.cutoff(datetime(2024, 8, 31)), datetime(2024, 2, 29))
+
+    def test_industry_aliases_and_legacy_technology_names(self):
+        examples = sync.industry_examples(["TS", "React.js"])
+        self.assertEqual(
+            {(item["technology"], item["company"]) for item in examples},
+            {("TypeScript", "Dropbox"), ("React", "Meta")},
+        )
+        self.assertTrue(all(item["iconText"] and item["iconColor"] for item in examples))
+
+    def test_unknown_technology_has_no_company_claim(self):
+        self.assertEqual(sync.industry_examples(["Unknown Framework"]), [])
+
+    async def test_mcp_commit_validation_uses_read_only_rest_fallback(self):
+        error = PydanticValidationError.from_exception_data(
+            "CommitResult", [{"type": "missing", "loc": ("sha",), "input": {}}]
+        )
+
+        class InvalidMcpSession:
+            async def call_tool(self, *_):
+                raise error
+
+        with patch.object(
+            sync,
+            "github",
+            return_value={"sha": "a" * 40, "commit": {"message": "Change"}, "files": []},
+        ) as rest:
+            result = await sync.mcp_read(
+                InvalidMcpSession(), "get_commit", "demo", sha="a" * 40
+            )
+        self.assertIn("Change", result)
+        rest.assert_called_once()
+
+    async def test_mcp_file_validation_uses_read_only_rest_fallback(self):
+        error = PydanticValidationError.from_exception_data(
+            "FileResult", [{"type": "missing", "loc": ("content",), "input": {}}]
+        )
+
+        class InvalidMcpSession:
+            async def call_tool(self, *_):
+                raise error
+
+        file = {
+            "type": "file",
+            "encoding": "base64",
+            "content": "IyByZWFkbWU=",
+        }
+        with patch.object(sync, "github", return_value=file) as rest:
+            result = await sync.mcp_read(
+                InvalidMcpSession(),
+                "get_file_contents",
+                "demo",
+                path="README.md",
+                sha="a" * 40,
+            )
+        self.assertEqual(result, "# readme")
+        rest.assert_called_once()

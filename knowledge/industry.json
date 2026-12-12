@@ -1,16 +1,65 @@
-[
-  {
-    "technology": "Python",
-    "company": "Dropbox",
-    "use": "Dropbox uses mypy to catch type errors across millions of lines of Python.",
-    "url": "https://dropbox.tech/application/our-journey-to-type-checking-4-million-lines-of-python",
-    "verified": "2026-12-09"
+{
+  "technologyAliases": {
+    "python": "python",
+    "python 3": "python",
+    "python3": "python",
+    "typescript": "typescript",
+    "ts": "typescript",
+    "javascript": "javascript",
+    "js": "javascript",
+    "react": "react",
+    "react.js": "react",
+    "java": "java"
   },
-  {
-    "technology": "Java",
-    "company": "Netflix",
-    "use": "Netflix runs its fleet of microservices primarily on Java.",
-    "url": "https://netflixtechblog.com/java-21-virtual-threads-dude-wheres-my-lock-3052540e231d",
-    "verified": "2026-12-09"
-  }
-]
+  "examples": [
+    {
+      "technology": "Python",
+      "companyId": "dropbox",
+      "use": "Dropbox uses mypy for type checking across millions of lines of Python, improving code understanding and maintenance at scale.",
+      "url": "https://dropbox.tech/application/our-journey-to-type-checking-4-million-lines-of-python",
+      "verified": "2026-12-12"
+    },
+    {
+      "technology": "Python",
+      "companyId": "meta",
+      "use": "Meta uses Python across backend services, Instagram, data science, and machine learning work.",
+      "url": "https://engineering.fb.com/2026/06/30/open-source/10-years-of-metas-commitment-to-python/",
+      "verified": "2026-12-12"
+    },
+    {
+      "technology": "TypeScript",
+      "companyId": "dropbox",
+      "use": "Dropbox migrated its web client toward TypeScript and React; its Edison web client grew to nearly two million lines of TypeScript.",
+      "url": "https://dropbox.tech/frontend/edison-webserver-a-faster-more-powerful-dropbox-on-the-web",
+      "verified": "2026-12-12"
+    },
+    {
+      "technology": "JavaScript",
+      "companyId": "dropbox",
+      "use": "Dropbox describes JavaScript in its browser application and its engineering work to reduce JavaScript bundle size and improve page performance.",
+      "url": "https://dropbox.tech/frontend/how-we-reduced-the-size-of-our-javascript-bundles-by-33-percent",
+      "verified": "2026-12-12"
+    },
+    {
+      "technology": "React",
+      "companyId": "meta",
+      "use": "Meta uses React across web, mobile, desktop, and mixed-reality interfaces, including the Meta Horizon Store.",
+      "url": "https://engineering.fb.com/2024/10/02/android/react-at-meta-connect-2024/",
+      "verified": "2026-12-12"
+    },
+    {
+      "technology": "Java",
+      "companyId": "netflix",
+      "use": "Netflix describes Java as the implementation language for most of its microservices and model-serving applications.",
+      "url": "https://netflixtechblog.com/inference-in-netflixs-model-serving-from-classical-ml-to-llms-28ba6b9b08f1",
+      "verified": "2026-12-12"
+    },
+    {
+      "technology": "Swift",
+      "companyId": "apple",
+      "use": "Apple uses Swift in apps, system services, frameworks, firmware, and Private Cloud Compute.",
+      "url": "https://developer.apple.com/videos/play/wwdc2024/102/",
+      "verified": "2026-12-12"
+    }
+  ]
+}

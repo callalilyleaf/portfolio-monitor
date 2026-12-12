@@ -121,6 +121,28 @@ summary {
   border-radius: 6px;
   background: #e4f0e8;
 }
+.company-example {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 0;
+}
+.company-example p {
+  margin: 0;
+}
+.company-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #164e45;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
 .flags {
   background: #fff4db;
 }

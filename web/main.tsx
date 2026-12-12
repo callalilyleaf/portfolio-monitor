@@ -10,7 +10,16 @@ type Project = {
   date: string;
   tags: string[];
   evidence: string[];
-  industry: { company: string; technology: string; use: string; url: string }[];
+  industry: {
+    company: string;
+    companyId?: string;
+    rank?: number;
+    iconText?: string;
+    iconColor?: string;
+    technology: string;
+    use: string;
+    url: string;
+  }[];
 };
 type Run = {
   id: string;
@@ -20,6 +29,18 @@ type Run = {
   beat: number;
   trace?: string;
 };
+type Flag = {
+  id: string;
+  ids: string[];
+  repo: string;
+  reason: string;
+  kind: string;
+  occurrenceCount: number;
+  firstSeen: number | null;
+  lastSeen: number | null;
+  recovered: boolean;
+  draft?: string;
+};
 type View = {
   owner: boolean;
   published: { projects: Project[]; publishedAt?: string };
@@ -27,7 +48,7 @@ type View = {
   events: { step: string; created: number }[];
   outcomes?: { repo: string; outcome: string }[];
   history?: Run[];
-  flags?: { id: string; repo: string; reason: string; draft?: string }[];
+  flags?: Flag[];
 };
 const date = (time: string | number) =>
   new Date(typeof time === "number" ? time * 1000 : time).toLocaleString();
@@ -36,6 +57,7 @@ function App() {
     [message, notice] = useState(""),
     [busy, lock] = useState(false),
     [starting, setStarting] = useState(false),
+    [showAllActivity, setShowAllActivity] = useState(false),
     [edit, editing] = useState<Project | null>(null);
   async function refresh() {
     const r = await fetch("/api/overview");
@@ -45,6 +67,7 @@ function App() {
   const active =
     data?.run && ["running", "queued", "verifying"].includes(data.run.status);
   const updating = starting || !!active;
+  const activity = data?.events ?? [];
   useEffect(() => {
     const tick = () => {
       if (!document.hidden) refresh().catch((e) => notice(e.message));
@@ -151,7 +174,16 @@ function App() {
             {data.flags.map((f) => (
               <div key={f.id}>
                 <strong>{f.repo}</strong>
+                {f.occurrenceCount > 1 && (
+                  <small> {f.occurrenceCount} occurrences</small>
+                )}
                 <p>{f.reason}</p>
+                {f.lastSeen && (
+                  <p>
+                    <small>Last seen {date(f.lastSeen)}</small>
+                  </p>
+                )}
+                {f.recovered && <p>Verified recovered in a later update.</p>}
                 {f.draft && JSON.parse(f.draft) && (
                   <details>
                     <summary>Review held draft</summary>
@@ -164,7 +196,7 @@ function App() {
                 )}
                 <button
                   disabled={busy}
-                  onClick={() => action("resolve", { id: f.id })}
+                  onClick={() => action("resolve", { ids: f.ids })}
                 >
                   Acknowledge
                 </button>
@@ -204,9 +236,25 @@ function App() {
                       </p>
                     ))}
                     {p.industry.map((i) => (
-                      <p key={i.url}>
-                        <a href={i.url}>{i.company}</a> · {i.use}
-                      </p>
+                      <div className="company-example" key={i.url}>
+                        <span
+                          className="company-icon"
+                          aria-hidden="true"
+                          style={
+                            i.iconColor
+                              ? { backgroundColor: `#${i.iconColor}` }
+                              : undefined
+                          }
+                        >
+                          {i.iconText || i.company.slice(0, 1).toUpperCase()}
+                        </span>
+                        <p>
+                          <a href={i.url}>{i.company}</a>
+                          {i.rank && <small> · US tech rank {i.rank}</small>}
+                          <br />
+                          {i.technology}: {i.use}
+                        </p>
+                      </div>
                     ))}
                   </details>
                   {data.owner && (
@@ -226,12 +274,29 @@ function App() {
                   : "Waiting for a manual update."}
               </p>
               <ol>
-                {data?.events.map((e, i) => (
+                {activity.slice(0, 5).map((e, i) => (
                   <li key={i}>
                     {e.step} <small>{date(e.created)}</small>
                   </li>
                 ))}
               </ol>
+              {activity.length > 5 && (
+                <details
+                  open={showAllActivity}
+                  onToggle={(event) =>
+                    setShowAllActivity(event.currentTarget.open)
+                  }
+                >
+                  <summary>Show all activity ({activity.length})</summary>
+                  <ol>
+                    {activity.slice(5).map((e, i) => (
+                      <li key={i + 5}>
+                        {e.step} <small>{date(e.created)}</small>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
             </article>
             {data?.owner && (
               <details>

@@ -20,8 +20,13 @@ const internal = (path, data) =>
   });
 const network = globalThis.fetch;
 try {
-  for (const file of ["0001", "0002", "0003"]) {
-    const sql = await readFile("migrations/" + file + ".sql", "utf8");
+  for (const file of [
+    "0001.sql",
+    "0002.sql",
+    "0003.sql",
+    "0004_alert_history.sql",
+  ]) {
+    const sql = await readFile("migrations/" + file, "utf8");
     for (const statement of sql.split(";").filter((s) => s.trim()))
       await env.DB.prepare(statement).run();
   }
@@ -49,12 +54,62 @@ try {
   );
   globalThis.fetch = async () => Response.json(snapshot);
   assert.equal((await internal("verify", snapshot)).status, 200);
+  const issueKey = "42:GitHub MCP get_commit failed (ValidationError)";
   await internal("flag", {
-    id: "flag",
+    id: run + "/example",
     repo: "example",
-    reason: "private review details",
+    reason: "Could not verify repository during GitHub MCP get_commit (ValidationError)",
+    issueKey,
   });
   await internal("end", { status: "issues" });
+  const laterRun = crypto.randomUUID();
+  await env.DB.prepare(
+    "INSERT INTO runs(id,status,step,beat,started) VALUES(?,'running','Reading GitHub',0,0)",
+  )
+    .bind(laterRun)
+    .run();
+  await post("internal/flag?run=" + laterRun, {
+    id: laterRun + "/example",
+    repo: "example",
+    reason: "Could not verify repository during GitHub MCP get_commit (ValidationError)",
+    issueKey,
+  }, { Authorization: "Bearer test-only" });
+  await env.DB.prepare(
+    "INSERT INTO records(key,value) VALUES('session/test',?)",
+  )
+    .bind(JSON.stringify({ token: "test", expiry: Math.floor(Date.now() / 1000) + 60 }))
+    .run();
+  const ownerView = await (
+    await worker.fetch(
+      new Request("https://monitor.test/api/overview", {
+        headers: { Cookie: "session=test" },
+      }),
+      env,
+    )
+  ).json();
+  assert.equal(ownerView.flags.length, 1);
+  assert.equal(ownerView.flags[0].occurrenceCount, 2);
+  assert.equal(ownerView.flags[0].ids.length, 2);
+  assert.equal(ownerView.flags[0].recovered, false);
+  await post(
+    "internal/outcome?run=" + laterRun,
+    { repo: "example", outcome: "Ready to publish" },
+    { Authorization: "Bearer test-only" },
+  );
+  const recoveredView = await (
+    await worker.fetch(
+      new Request("https://monitor.test/api/overview", {
+        headers: { Cookie: "session=test" },
+      }),
+      env,
+    )
+  ).json();
+  assert.equal(recoveredView.flags[0].recovered, true);
+  await post(
+    "internal/end?run=" + laterRun,
+    { status: "issues" },
+    { Authorization: "Bearer test-only" },
+  );
   const view = await (
     await worker.fetch(new Request("https://monitor.test/api/overview"), env)
   ).json();

@@ -15,6 +15,32 @@ type Row = {
   job: string | null;
   trace: string | null;
 };
+type FlagRow = {
+  id: string;
+  repo: string;
+  reason: string;
+  kind: string;
+  issue_key: string | null;
+  occurrence_count: number;
+  first_seen: number | null;
+  last_seen: number | null;
+  recovered: number;
+  draft: string | null;
+  created: number | null;
+};
+type GroupedFlag = {
+  id: string;
+  ids: string[];
+  repo: string;
+  reason: string;
+  kind: string;
+  issueKey: string | null;
+  occurrenceCount: number;
+  firstSeen: number | null;
+  lastSeen: number | null;
+  recovered: boolean;
+  draft: string | null;
+};
 const phases = [
   "Reading GitHub",
   "Writing summaries",
@@ -24,6 +50,47 @@ const phases = [
 ];
 const active = "status IN ('queued','running','verifying')";
 const now = () => Math.floor(Date.now() / 1000);
+function groupFlags(rows: FlagRow[]) {
+  const groups = new Map<string, GroupedFlag>();
+  for (const row of rows) {
+    const key =
+      row.kind === "content"
+        ? "content:" + row.id
+        : row.issue_key
+          ? "issue:" + row.issue_key
+          : "legacy:" + row.repo;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        id: key,
+        ids: [],
+        repo: row.repo,
+        reason: row.reason,
+        kind: row.kind,
+        issueKey: row.issue_key,
+        occurrenceCount: 0,
+        firstSeen: row.first_seen ?? row.created,
+        lastSeen: row.last_seen ?? row.created,
+        recovered: true,
+        draft: row.draft,
+      };
+      groups.set(key, group);
+    }
+    group.ids.push(row.id);
+    group.occurrenceCount += row.occurrence_count || 1;
+    group.firstSeen = Math.min(
+      group.firstSeen ?? Infinity,
+      row.first_seen ?? row.created ?? Infinity,
+    );
+    group.lastSeen = Math.max(
+      group.lastSeen ?? 0,
+      row.last_seen ?? row.created ?? 0,
+    );
+    group.recovered = group.recovered && row.recovered === 1;
+    if (row.draft) group.draft = row.draft;
+  }
+  return [...groups.values()];
+}
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 const cookie = (name: string, value: string, age: number) =>
@@ -124,7 +191,7 @@ async function route(req: Request, e: Env) {
       ? (
           await db
             .prepare(
-              "SELECT step,created FROM events WHERE run=? ORDER BY created,rowid",
+              "SELECT step,created FROM events WHERE run=? ORDER BY created DESC,rowid DESC",
             )
             .bind(latest.id)
             .all()
@@ -159,9 +226,15 @@ async function route(req: Request, e: Env) {
                 .prepare("SELECT * FROM runs ORDER BY started DESC LIMIT 30")
                 .all()
             ).results,
-            flags: (
-              await db.prepare("SELECT * FROM flags WHERE resolved=0").all()
-            ).results,
+            flags: groupFlags(
+              (
+                await db
+                  .prepare(
+                    "SELECT f.*,r.started AS created FROM flags f LEFT JOIN runs r ON r.id=substr(f.id,1,36) WHERE f.resolved=0 ORDER BY COALESCE(f.last_seen,r.started) DESC,f.rowid DESC",
+                  )
+                  .all<FlagRow>()
+              ).results,
+            ),
           }
         : {}),
     });
@@ -192,6 +265,18 @@ async function route(req: Request, e: Env) {
         .prepare("INSERT OR REPLACE INTO outcomes VALUES(?,?,?)")
         .bind(id, data.repo, data.outcome)
         .run();
+      if (
+        [
+          "Ready to publish",
+          "Unchanged",
+          "Outside activity window",
+          "Held for review",
+        ].includes(data.outcome)
+      )
+        await db
+          .prepare("UPDATE flags SET recovered=1 WHERE repo=? AND kind='technical' AND resolved=0")
+          .bind(data.repo)
+          .run();
     } else if (path === "internal/event") {
       if (!phases.includes(data.step)) return json({}, 400);
       await db.batch([
@@ -212,13 +297,18 @@ async function route(req: Request, e: Env) {
     else if (path === "internal/flag")
       await db
         .prepare(
-          "INSERT OR REPLACE INTO flags(id,repo,reason,resolved,draft) VALUES(?,?,?,0,?)",
+          "INSERT OR REPLACE INTO flags(id,repo,reason,resolved,draft,kind,issue_key,occurrence_count,first_seen,last_seen,recovered) VALUES(?,?,?,0,?,?,?,?,?,?,0)",
         )
         .bind(
           data.id,
           data.repo,
           data.reason,
           JSON.stringify(data.draft ?? null),
+          data.kind || "technical",
+          data.issueKey || null,
+          1,
+          now(),
+          now(),
         )
         .run();
     else if (path === "internal/pending") {
@@ -306,10 +396,12 @@ async function route(req: Request, e: Env) {
     return json({ id });
   }
   if (path === "resolve") {
-    await db
-      .prepare("UPDATE flags SET resolved=1 WHERE id=?")
-      .bind(data.id)
-      .run();
+    const ids: string[] = Array.isArray(data.ids) ? data.ids : [data.id];
+    await db.batch(
+      ids
+        .filter((id) => typeof id === "string")
+        .map((id) => db.prepare("UPDATE flags SET resolved=1 WHERE id=?").bind(id)),
+    );
     return json({ ok: true });
   }
   if (path === "edit") {

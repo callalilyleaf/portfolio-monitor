@@ -18,7 +18,18 @@ try {
     date: "2026-12-09",
     tags: ["Python"],
     evidence: [],
-    industry: [],
+    industry: [
+      {
+        company: "Dropbox",
+        companyId: "dropbox",
+        rank: 12,
+        iconText: "D",
+        iconColor: "0061FF",
+        technology: "Python",
+        use: "Supports a real product feature.",
+        url: "https://example.com/source",
+      },
+    ],
   };
   let owner = false;
   await page.route("https://monitor.test/**", async (route) => {
@@ -29,7 +40,10 @@ try {
           owner,
           published: { projects: [p] },
           run: null,
-          events: [],
+          events: Array.from({ length: 6 }, (_, i) => ({
+            step: `Step ${6 - i}`,
+            created: 1765238400 - i,
+          })),
           history: [],
           flags: [],
         },
@@ -46,6 +60,20 @@ try {
   });
   await page.goto("https://monitor.test");
   await page.getByText("Finds papers.").waitFor();
+  assert.equal(await page.locator(".company-icon").textContent(), "D");
+  assert.equal(await page.locator("aside li:visible").count(), 5);
+  await page.getByText("Step 6").waitFor();
+  assert.equal(await page.getByText("Step 1").isVisible(), false);
+  await page.getByText("Show all activity (6)").click();
+  await page.getByText("Step 1").waitFor();
+  assert.equal(await page.locator("aside li:visible").count(), 6);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await page.waitForTimeout(50);
+  assert.equal(await page.locator("aside li:visible").count(), 6);
+  await page.getByText("Show all activity (6)").click();
+  assert.equal(await page.locator("aside li:visible").count(), 5);
   assert.equal(
     await page.getByRole("button", { name: "Update now" }).count(),
     0,
